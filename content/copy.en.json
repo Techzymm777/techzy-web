@@ -81,6 +81,7 @@
   "products.empty.title": "No matches",
   "products.empty.body": "Try a different search term, or reset filters to see everything.",
   "products.empty.reset": "Reset filters",
+  "products.list.more": "See more",
   "products.detail.back": "Back to products",
   "products.gallery.aria": "{name} photos",
   "products.gallery.photo": "Photo {n} of {total}",

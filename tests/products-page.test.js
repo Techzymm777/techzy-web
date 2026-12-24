@@ -17,19 +17,11 @@ const sort = (value) => {
 
 const sorted = [...products].sort((a, b) => a.featuredRank - b.featuredRank)
 
-// Stand-in for the browser's observer: scrollToEnd() reports the end of the
-// grid as visible, only while the page is actually observing it.
-let io
-class FakeObserver {
-  constructor(cb) { this.cb = cb; this.targets = new Set(); this.disconnect = vi.fn(() => this.targets.clear()); io = this }
-  observe(el) { this.targets.add(el) }
-  unobserve(el) { this.targets.delete(el) }
-}
-const scrollToEnd = () => { if (io.targets.size) io.cb([{ isIntersecting: true }]) }
-const loadAll = () => { while (io.targets.size) scrollToEnd() }
+const more = () => $('#gridMore')
+const seeMore = () => $('#seeMore').click()
+const loadAll = () => { while (!more().hidden) seeMore() }
 
 beforeEach(() => {
-  vi.stubGlobal('IntersectionObserver', FakeObserver)
   window.localStorage.clear()
   initI18n()
   document.body.innerHTML = `<main id="app">${page.render()}</main>`
@@ -41,40 +33,42 @@ afterEach(() => {
 })
 
 describe('products page', () => {
-  it('initially lists the first 16 in featured order with "All" pressed', () => {
-    expect(ids()).toEqual(sorted.slice(0, 16).map((p) => p.id))
+  it('initially lists the first 12 in featured order with "All" pressed', () => {
+    expect(ids()).toEqual(sorted.slice(0, 12).map((p) => p.id))
     expect(tab('all').getAttribute('aria-pressed')).toBe('true')
     expect($('#emptyState').hidden).toBe(true)
   })
 
-  it('adds 16 more each time the end scrolls near, then stops with every product shown once', () => {
-    scrollToEnd()
-    expect(ids()).toEqual(sorted.slice(0, 32).map((p) => p.id))
+  it('See more adds 12 at a time, then hides once every product is shown once', () => {
+    expect(more().hidden).toBe(false)
+    seeMore()
+    expect(ids()).toEqual(sorted.slice(0, 24).map((p) => p.id))
     loadAll()
     expect(ids()).toEqual(sorted.map((p) => p.id))
-    expect(io.targets.size).toBe(0)
+    expect(more().hidden).toBe(true)
     const labels = [...document.querySelectorAll('#productGrid .idx')].map((x) => parseInt(x.textContent, 10))
     expect(labels).toEqual(sorted.map((_, i) => i + 1))
   })
 
-  it('does nothing when the end is not in view', () => {
-    io.cb([{ isIntersecting: false }])
-    expect(ids()).toHaveLength(16)
+  it('See more moves focus to the first new card', () => {
+    seeMore()
+    expect(document.activeElement).toBe(document.querySelectorAll('#productGrid .card > a')[12])
   })
 
-  it('filters search the whole catalog, not just the loaded cards, and start again at 16', () => {
+  it('filters search the whole catalog, not just the loaded cards, and start again at 12', () => {
     type('mercury v75')
     expect(ids()).toEqual(['gravastar-mercury-v75-lite-onyx-crystal'])
-    expect(io.targets.size).toBe(0)
+    expect(more().hidden).toBe(true)
     type('')
-    expect(ids()).toHaveLength(16)
+    expect(ids()).toHaveLength(12)
+    expect(more().hidden).toBe(false)
   })
 
-  it('cards added on scroll fade in; the first ones and filter results do not', () => {
+  it('cards added by See more fade in; the first ones and filter results do not', () => {
     const faded = () => document.querySelectorAll('#productGrid .card-in').length
     expect(faded()).toBe(0)
-    scrollToEnd()
-    expect(faded()).toBe(16)
+    seeMore()
+    expect(faded()).toBe(12)
     tab('chair').click()
     expect(faded()).toBe(0)
   })
@@ -102,10 +96,10 @@ describe('products page', () => {
       expect(page.startY()).toBe(2400)
     })
 
-    it('still loads the rest on scroll afterwards', () => {
-      scrollToEnd()
+    it('still offers the rest afterwards', () => {
+      seeMore()
       leaveAndReturn(product, product)
-      expect(ids()).toHaveLength(32)
+      expect(ids()).toHaveLength(24)
       loadAll()
       expect(ids()).toHaveLength(products.length)
     })
@@ -125,12 +119,6 @@ describe('products page', () => {
     })
   })
 
-  it('stops watching when the page is left', () => {
-    page.unmount()
-    expect(io.disconnect).toHaveBeenCalled()
-    expect(io.targets.size).toBe(0)
-  })
-
   it('the accessories tab lists the keyboards', () => {
     tab('accessory').click()
     expect(ids()).toHaveLength(9)
@@ -147,7 +135,7 @@ describe('products page', () => {
 
   it('the chairs tab lists only chairs', () => {
     tab('chair').click()
-    expect(ids()).toHaveLength(16)
+    expect(ids()).toHaveLength(12)
     loadAll()
     expect(ids()).toHaveLength(products.filter((p) => p.category === 'chair').length)
     expect(ids().every((id) => id.startsWith('ttracing-'))).toBe(true)

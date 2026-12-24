@@ -4,8 +4,8 @@ import { esc } from '../escape.js'
 import { cardHTML } from './card.js'
 import { filterProducts, sortProducts } from '../catalog.js'
 
-// Cards rendered up front, and added each time the end of the grid scrolls near.
-export const BATCH = 16
+// Cards rendered up front, and added by each press of "See more".
+export const BATCH = 12
 
 const TABS = [
   ['all', 'products.filters.all'],
@@ -16,8 +16,6 @@ const TABS = [
 ]
 
 const cardsHTML = (list, from) => list.slice(from, from + BATCH).map((p, i) => cardHTML(p, from + i, 'h2')).join('')
-
-let observer = null
 
 // Where the visitor was in the list when they opened a product, so coming
 // back keeps their filters, loaded cards and scroll position.
@@ -59,7 +57,7 @@ export function render() {
       </div>
     </div>
     <div class="grid-products" id="productGrid">${cardsHTML(list, 0)}</div>
-    <div id="gridEnd" aria-hidden="true"></div>
+    <div class="grid-more" id="gridMore"${list.length > BATCH ? '' : ' hidden'}><button class="btn" type="button" id="seeMore"><span>${t('products.list.more')}</span></button></div>
     <div class="empty" id="emptyState" hidden>
       <h2 class="title">${t('products.empty.title')}</h2>
       <p class="muted">${t('products.empty.body')}</p>
@@ -74,7 +72,7 @@ export function mount(_route, from) {
   const q = document.getElementById('q')
   const sortSel = document.getElementById('sortSel')
   const tabs = [...document.querySelectorAll('.tab')]
-  const end = document.getElementById('gridEnd')
+  const more = document.getElementById('gridMore')
   let category = 'all'
   let list = sortProducts(products, 'featured')
 
@@ -90,11 +88,8 @@ export function mount(_route, from) {
       frame.style.clipPath = 'none'
     })
   }
-  // Re-observing makes the observer report again when the end of the grid is
-  // still in view after a batch (tall screens, short result lists).
-  const watch = () => {
-    observer?.unobserve(end)
-    if (grid.children.length < list.length) observer?.observe(end)
+  const updateMore = () => {
+    more.hidden = grid.children.length >= list.length
   }
 
   const apply = () => {
@@ -104,16 +99,16 @@ export function mount(_route, from) {
     const none = list.length === 0
     grid.hidden = none
     empty.hidden = !none
-    watch()
+    updateMore()
   }
 
-  observer?.disconnect()
-  observer = new IntersectionObserver((entries) => {
-    if (!entries.some((e) => e.isIntersecting)) return
+  document.getElementById('seeMore').addEventListener('click', () => {
+    const from = grid.children.length
     append(true)
-    watch()
+    updateMore()
+    // The button moves down or disappears: carry keyboard focus to the first new card.
+    grid.children[from]?.querySelector('a').focus({ preventScroll: true })
   })
-  watch()
 
   const pick = (key) => {
     category = key
@@ -142,7 +137,7 @@ export function mount(_route, from) {
     sortSel.value = place.sort
     apply()
     while (grid.children.length < Math.min(place.count, list.length)) append()
-    watch()
+    updateMore()
     y = place.y
   }
   place = null
@@ -151,6 +146,4 @@ export function mount(_route, from) {
 export function unmount(next) {
   place = next?.name === 'product' ? snapshot?.() : null
   snapshot = null
-  observer?.disconnect()
-  observer = null
 }
