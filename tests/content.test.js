@@ -82,7 +82,7 @@ describe('products data', () => {
     products.forEach((p) => expect(p.id).toMatch(/^[A-Za-z0-9-]+$/))
   })
   it('categories are ones the products filter offers', () => {
-    products.forEach((p) => expect(['laptop', 'desktop', 'accessory'], p.id).toContain(p.category))
+    products.forEach((p) => expect(['laptop', 'desktop', 'chair', 'accessory'], p.id).toContain(p.category))
   })
   it('featuredRank values are unique numbers', () => {
     const ranks = products.map((p) => p.featuredRank)

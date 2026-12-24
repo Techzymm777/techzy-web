@@ -4,12 +4,20 @@ import { esc } from '../escape.js'
 import { cardHTML } from './card.js'
 import { filterProducts, sortProducts } from '../catalog.js'
 
+// Cards rendered up front, and added each time the end of the grid scrolls near.
+export const BATCH = 16
+
 const TABS = [
   ['all', 'products.filters.all'],
   ['laptop', 'products.filters.laptops'],
   ['desktop', 'products.filters.desktops'],
+  ['chair', 'products.filters.chairs'],
   ['accessory', 'products.filters.accessories'],
 ]
+
+const cardsHTML = (list, from) => list.slice(from, from + BATCH).map((p, i) => cardHTML(p, from + i, 'h2')).join('')
+
+let observer = null
 
 export function render() {
   const list = sortProducts(products, 'featured')
@@ -23,7 +31,7 @@ export function render() {
   </section>
   <section class="wrap" style="padding-bottom:var(--s16)">
     <div class="toolbar" data-reveal>
-      <div class="tabs" role="group" aria-label="${t('products.filters.all')} / ${t('products.filters.laptops')} / ${t('products.filters.desktops')} / ${t('products.filters.accessories')}">
+      <div class="tabs" role="group" aria-label="${TABS.map(([, label]) => t(label)).join(' / ')}">
         ${TABS.map(([key, label], i) => `<button class="tab" type="button" data-cat="${key}" aria-pressed="${i === 0}">${t(label)}</button>`).join('')}
       </div>
       <div class="toolbar-controls">
@@ -40,7 +48,8 @@ export function render() {
         </label>
       </div>
     </div>
-    <div class="grid-products" id="productGrid">${list.map((p, i) => cardHTML(p, i, 'h2')).join('')}</div>
+    <div class="grid-products" id="productGrid">${cardsHTML(list, 0)}</div>
+    <div id="gridEnd" aria-hidden="true"></div>
     <div class="empty" id="emptyState" hidden>
       <h2 class="title">${t('products.empty.title')}</h2>
       <p class="muted">${t('products.empty.body')}</p>
@@ -55,21 +64,48 @@ export function mount() {
   const q = document.getElementById('q')
   const sortSel = document.getElementById('sortSel')
   const tabs = [...document.querySelectorAll('.tab')]
+  const end = document.getElementById('gridEnd')
   let category = 'all'
+  let list = sortProducts(products, 'featured')
+
+  // Cards added after the entry reveals already ran are shown immediately
+  // instead of being left in the hidden pre-reveal state.
+  const append = () => {
+    const from = grid.children.length
+    grid.insertAdjacentHTML('beforeend', cardsHTML(list, from))
+    ;[...grid.children].slice(from).forEach((card) => {
+      const frame = card.querySelector('[data-clip]')
+      frame.removeAttribute('data-clip')
+      frame.style.clipPath = 'none'
+    })
+  }
+  // Re-observing makes the observer report again when the end of the grid is
+  // still in view after a batch (tall screens, short result lists).
+  const watch = () => {
+    observer?.unobserve(end)
+    if (grid.children.length < list.length) observer?.observe(end)
+  }
 
   const apply = () => {
-    const list = sortProducts(filterProducts(products, { category, term: q.value }), sortSel.value)
-    grid.innerHTML = list.map((p, i) => cardHTML(p, i, 'h2')).join('')
-    // Filtered results appear mid-page after the entry reveals already ran —
-    // show them immediately instead of leaving them in the hidden pre-reveal state.
-    grid.querySelectorAll('[data-clip]').forEach((el) => {
-      el.removeAttribute('data-clip')
-      el.style.clipPath = 'none'
-    })
+    list = sortProducts(filterProducts(products, { category, term: q.value }), sortSel.value)
+    grid.innerHTML = ''
+    append()
     const none = list.length === 0
     grid.hidden = none
     empty.hidden = !none
+    watch()
   }
+
+  observer?.disconnect()
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return
+      append()
+      watch()
+    },
+    { rootMargin: '800px 0px' }, // start before the visitor reaches the end
+  )
+  watch()
 
   tabs.forEach((tab) =>
     tab.addEventListener('click', () => {
@@ -88,4 +124,9 @@ export function mount() {
     tabs.forEach((x, i) => x.setAttribute('aria-pressed', String(i === 0)))
     apply()
   })
+}
+
+export function unmount() {
+  observer?.disconnect()
+  observer = null
 }

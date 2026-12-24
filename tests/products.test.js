@@ -6,9 +6,11 @@ import en from '../content/copy.en.json'
 import my from '../content/copy.my.json'
 
 describe('products catalog', () => {
-  it('has 12 products with unique ids', () => {
-    expect(products).toHaveLength(12)
-    expect(new Set(products.map((p) => p.id)).size).toBe(12)
+  it('has 12 laptops, 32 chairs and 9 keyboards with unique ids', () => {
+    expect(products.filter((p) => p.category === 'laptop')).toHaveLength(12)
+    expect(products.filter((p) => p.category === 'chair')).toHaveLength(32)
+    expect(products.filter((p) => p.category === 'accessory')).toHaveLength(9)
+    expect(new Set(products.map((p) => p.id)).size).toBe(53)
   })
 
   it('every product has the required bilingual fields and no price', () => {
@@ -24,8 +26,22 @@ describe('products catalog', () => {
 
   it('every product image file exists', () => {
     for (const p of products) {
-      const file = resolve(__dirname, '../public/assets/images/products', p.image)
-      expect(existsSync(file), p.image).toBe(true)
+      if (p.images) expect(p.images[0], `${p.id}: first gallery photo is the main image`).toBe(p.image)
+      for (const image of p.images || [p.image]) {
+        expect(existsSync(resolve(__dirname, '../public/assets/images/products', image)), image).toBe(true)
+      }
+    }
+  })
+
+  it('no photo is used by two products', () => {
+    const all = products.flatMap((p) => p.images || [p.image])
+    expect(new Set(all).size).toBe(all.length)
+  })
+
+  it('chairs and keyboards state their own 1-year warranty, in both languages', () => {
+    for (const p of products.filter((x) => x.category !== 'laptop')) {
+      expect(p.warranty, p.id).toMatch(/^1 year/)
+      expect(p.warrantyMy, p.id).toBeTruthy()
     }
   })
 })

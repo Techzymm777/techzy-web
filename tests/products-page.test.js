@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as page from '../src/pages/products.js'
 import { initI18n } from '../src/i18n.js'
 import products from '../content/products.json'
@@ -15,18 +15,70 @@ const sort = (value) => {
   $('#sortSel').dispatchEvent(new Event('change'))
 }
 
+const sorted = [...products].sort((a, b) => a.featuredRank - b.featuredRank)
+
+// Stand-in for the browser's observer: scrollToEnd() reports the end of the
+// grid as visible, only while the page is actually observing it.
+let io
+class FakeObserver {
+  constructor(cb) { this.cb = cb; this.targets = new Set(); this.disconnect = vi.fn(() => this.targets.clear()); io = this }
+  observe(el) { this.targets.add(el) }
+  unobserve(el) { this.targets.delete(el) }
+}
+const scrollToEnd = () => { if (io.targets.size) io.cb([{ isIntersecting: true }]) }
+const loadAll = () => { while (io.targets.size) scrollToEnd() }
+
 beforeEach(() => {
+  vi.stubGlobal('IntersectionObserver', FakeObserver)
   window.localStorage.clear()
   initI18n()
   document.body.innerHTML = `<main id="app">${page.render()}</main>`
   page.mount()
 })
+afterEach(() => {
+  page.unmount()
+  vi.unstubAllGlobals()
+})
 
 describe('products page', () => {
-  it('initially lists the whole catalog in featured order with "All" pressed', () => {
-    expect(ids()).toEqual([...products].sort((a, b) => a.featuredRank - b.featuredRank).map((p) => p.id))
+  it('initially lists the first 16 in featured order with "All" pressed', () => {
+    expect(ids()).toEqual(sorted.slice(0, 16).map((p) => p.id))
     expect(tab('all').getAttribute('aria-pressed')).toBe('true')
     expect($('#emptyState').hidden).toBe(true)
+  })
+
+  it('adds 16 more each time the end scrolls near, then stops with every product shown once', () => {
+    scrollToEnd()
+    expect(ids()).toEqual(sorted.slice(0, 32).map((p) => p.id))
+    loadAll()
+    expect(ids()).toEqual(sorted.map((p) => p.id))
+    expect(io.targets.size).toBe(0)
+    const labels = [...document.querySelectorAll('#productGrid .idx')].map((x) => parseInt(x.textContent, 10))
+    expect(labels).toEqual(sorted.map((_, i) => i + 1))
+  })
+
+  it('does nothing when the end is not in view', () => {
+    io.cb([{ isIntersecting: false }])
+    expect(ids()).toHaveLength(16)
+  })
+
+  it('filters search the whole catalog, not just the loaded cards, and start again at 16', () => {
+    type('mercury v75')
+    expect(ids()).toEqual(['gravastar-mercury-v75-lite-onyx-crystal'])
+    expect(io.targets.size).toBe(0)
+    type('')
+    expect(ids()).toHaveLength(16)
+  })
+
+  it('stops watching when the page is left', () => {
+    page.unmount()
+    expect(io.disconnect).toHaveBeenCalled()
+    expect(io.targets.size).toBe(0)
+  })
+
+  it('the accessories tab lists the keyboards', () => {
+    tab('accessory').click()
+    expect(ids()).toHaveLength(9)
   })
 
   it('category tabs filter and move aria-pressed', () => {
@@ -38,6 +90,14 @@ describe('products page', () => {
     expect(document.querySelectorAll('.tab[aria-pressed="true"]')).toHaveLength(1)
   })
 
+  it('the chairs tab lists only chairs', () => {
+    tab('chair').click()
+    expect(ids()).toHaveLength(16)
+    loadAll()
+    expect(ids()).toHaveLength(products.filter((p) => p.category === 'chair').length)
+    expect(ids().every((id) => id.startsWith('ttracing-'))).toBe(true)
+  })
+
   it('search narrows the grid', () => {
     type('rog strix')
     expect(ids()).toContain('asus-rog-strix-g16')
@@ -46,6 +106,7 @@ describe('products page', () => {
 
   it('sort A→Z reorders the grid', () => {
     sort('nameAsc')
+    loadAll()
     const names = ids().map((id) => products.find((p) => p.id === id).name)
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)))
   })
@@ -71,6 +132,7 @@ describe('products page', () => {
     expect($('#sortSel').value).toBe('featured')
     expect(tab('all').getAttribute('aria-pressed')).toBe('true')
     expect(tab('desktop').getAttribute('aria-pressed')).toBe('false')
+    loadAll()
     expect(ids()).toHaveLength(products.length)
     expect($('#emptyState').hidden).toBe(true)
     expect($('#productGrid').hidden).toBe(false)

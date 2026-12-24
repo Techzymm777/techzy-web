@@ -1,7 +1,7 @@
 // Pure catalog filtering/sorting — the logic behind the products toolbar.
 // Kept DOM-free so it can be unit-tested directly.
 
-// category: 'all' or a product.category value ('laptop' | 'desktop' | 'accessory').
+// category: 'all' or a product.category value ('laptop' | 'desktop' | 'chair' | 'accessory').
 // term matches against both languages' name/badge/desc/specs so a search
 // works regardless of the active language.
 export function filterProducts(products, { category = 'all', term = '' } = {}) {

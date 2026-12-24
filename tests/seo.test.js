@@ -72,8 +72,10 @@ describe('getMeta: page specifics', () => {
     const m = getMeta({ name: 'product', id: p.id })
     const [data] = graph(m, 'Product')
     expect(data.name).toBe(p.name)
-    expect(['ASUS', 'Acer', 'Lenovo']).toContain(data.brand.name)
+    expect(['ASUS', 'Acer', 'Lenovo', 'TTRacing', 'GravaStar']).toContain(data.brand.name)
     expect(data.additionalProperty).toHaveLength(p.specs.length)
+    expect(data.category).toBe({ laptop: 'Laptops', chair: 'Gaming Chairs', accessory: 'Accessories' }[p.category])
+    if (p.category !== 'laptop') expect(m.description).not.toContain('2-year')
     expect(data.offers).toBeUndefined() // quote-based catalog: never invent a price
     expect(m.image).toBe(productImage(p))
     expect(graph(m, 'BreadcrumbList')[0].itemListElement.map((i) => i.name)).toEqual(['Home', 'Products', p.name])
@@ -193,6 +195,8 @@ describe('crawler files', () => {
     const txt = llmsTxt()
     expect(txt.startsWith('# Techzy\n\n> ')).toBe(true)
     for (const p of products) expect(txt).toContain(`[${p.name}](${SITE}/product/${p.id})`)
+    expect(txt.indexOf('## Gaming Chairs')).toBeGreaterThan(txt.indexOf('## Laptops'))
+    expect(txt).not.toContain('## Desktops') // empty categories get no heading
     for (const p of resolvePostings(careers)) expect(txt).toContain(`${SITE}/careers/${p.id}`)
     expect(txt).toContain(seo.email)
   })

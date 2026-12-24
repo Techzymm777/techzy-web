@@ -31,8 +31,11 @@ export function productDescription(desc, suffix, max = 155) {
   return full.length <= max ? full : clip(desc, max)
 }
 
-const BRANDS = { asus: 'ASUS', acer: 'Acer', lenovo: 'Lenovo' }
+const BRANDS = { asus: 'ASUS', acer: 'Acer', lenovo: 'Lenovo', ttracing: 'TTRacing', gravastar: 'GravaStar' }
 export const brandOf = (p) => BRANDS[p.id.split('-')[0]] || p.name.split(' ')[0]
+
+// Schema.org category, llms.txt heading and page copy by product.category.
+const CATEGORY = { laptop: 'Laptops', desktop: 'Desktops', chair: 'Gaming Chairs', accessory: 'Accessories' }
 
 export function routePath(route) {
   if (route.name === 'home') return '/'
@@ -117,9 +120,9 @@ function productData(p) {
     name: p.name,
     description: p.desc,
     sku: p.id,
-    category: 'Laptops',
+    category: CATEGORY[p.category],
     brand: { '@type': 'Brand', name: brandOf(p) },
-    image: [abs(productImage(p)), abs(`/assets/images/products/${p.image}`)],
+    image: [abs(productImage(p)), ...(p.images || [p.image]).map((f) => abs(`/assets/images/products/${f}`))],
     url: abs(`/product/${p.id}`),
     additionalProperty: p.specs.map((value) => ({ '@type': 'PropertyValue', name: 'Specification', value })),
   }
@@ -180,10 +183,11 @@ export function getMeta(route) {
     case 'product': {
       const p = products.find((x) => x.id === route.id)
       if (!p) break
+      const copy = page[p.category] || page.product
       return {
         ...base,
-        title: fill(page.product.title, { name: p.name }),
-        description: productDescription(p.desc, page.product.suffix),
+        title: fill(copy.title, { name: p.name }),
+        description: productDescription(p.desc, copy.suffix),
         image: productImage(p),
         imageAlt: p.name,
         jsonLd: [...base.jsonLd, productData(p), breadcrumbs([['Home', '/'], ['Products', '/products'], [p.name, `/product/${p.id}`]])],
@@ -299,17 +303,17 @@ export function llmsTxt() {
     '## Pages',
     '',
     `- [Home](${abs('/')}): what Techzy sells and why it is factory sealed`,
-    `- [Products](${abs('/products')}): the full laptop catalog, with search and filters`,
+    `- [Products](${abs('/products')}): the full catalog of laptops, gaming chairs and keyboards, with search and filters`,
     `- [About](${abs('/about')}): how Techzy selects and sells laptops`,
     `- [Contact](${abs('/contact')}): shop addresses, maps, phone, email and a contact form`,
     `- [Careers](${abs('/careers')}): open jobs`,
     `- [Privacy Policy](${abs('/privacy-policy')})`,
     `- [Terms and Conditions](${abs('/terms-and-conditions')})`,
     '',
-    '## Laptops',
-    '',
-    ...[...products].sort((a, b) => a.featuredRank - b.featuredRank).map(product),
-    '',
+    ...Object.entries(CATEGORY).flatMap(([key, heading]) => {
+      const list = products.filter((p) => p.category === key).sort((a, b) => a.featuredRank - b.featuredRank)
+      return list.length ? [`## ${heading}`, '', ...list.map(product), ''] : []
+    }),
     '## Careers',
     '',
     ...resolvePostings(careers).map(job),
