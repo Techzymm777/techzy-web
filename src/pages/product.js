@@ -2,6 +2,7 @@ import products from '../../content/products.json'
 import { t } from '../i18n.js'
 import { esc } from '../escape.js'
 import { getProductText } from './card.js'
+import { forgetPlace } from './products.js'
 import * as notFound from './not-found.js'
 
 const src = (file) => `/assets/images/products/${esc(file)}`
@@ -28,6 +29,7 @@ export function render(route) {
   return `
   <section class="page-head">
     <div class="wrap">
+      <div class="pd-back" data-reveal><a class="btn" href="/products"><span><i aria-hidden="true">←</i> ${t('products.detail.back')}</span></a></div>
       <span class="label" data-reveal>${esc(pt.badge)}</span>
       <h1 class="display split">${esc(pt.name)}</h1>
     </div>
@@ -63,4 +65,9 @@ export function mount() {
       thumbs.forEach((x) => x.setAttribute('aria-pressed', String(x === thumb)))
     }),
   )
+}
+
+// Leaving for anywhere but the list means the visitor is done with it.
+export function unmount(next) {
+  if (!['products', 'product'].includes(next?.name)) forgetPlace()
 }

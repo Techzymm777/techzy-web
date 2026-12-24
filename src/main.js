@@ -24,6 +24,10 @@ if (import.meta.env.PROD) {
   import('./amplitude-init.js')
 }
 
+// renderRoute sets the scroll position; the browser's own restoring on
+// back/forward would move the old page before its place is remembered.
+// Must come before ScrollTrigger registers: it re-applies the value it finds.
+window.history.scrollRestoration = 'manual'
 gsap.registerPlugin(ScrollTrigger)
 
 const app = document.getElementById('app')
@@ -51,8 +55,9 @@ function localTitle(route) {
 let currentPage = null
 
 export function renderRoute(route, initial = false) {
+  const from = currentRoute
   currentRoute = route
-  currentPage?.unmount?.() // page-owned resources: three.js scene, marquee tween
+  currentPage?.unmount?.(route) // page-owned resources: three.js scene, marquee tween
   releaseMagnetic() // the hovered button may be about to disappear
   if (pageCtx) {
     pageCtx.revert() // kill every tween + ScrollTrigger the old page created
@@ -61,8 +66,8 @@ export function renderRoute(route, initial = false) {
   const page = PAGES[route.name] || PAGES.notFound
   currentPage = page
   app.innerHTML = page.render(route)
-  page.mount?.(route)
-  window.scrollTo(0, 0)
+  page.mount?.(route, from)
+  window.scrollTo(0, page.startY?.() ?? 0) // the product list reopens where it was left
   const meta = getMeta(route)
   applyHead(meta, getLang() === 'my' ? localTitle(route) : meta.title)
   document.querySelectorAll('[data-nav]').forEach((a) => {

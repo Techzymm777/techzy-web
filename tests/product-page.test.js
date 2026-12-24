@@ -46,6 +46,16 @@ describe('product gallery', () => {
   })
 })
 
+describe('back button', () => {
+  it.each(['en', 'my'])('links to the product list (%s)', (lang) => {
+    setLang(lang)
+    show(chair)
+    const back = document.querySelector('.pd-back a')
+    expect(back.getAttribute('href')).toBe('/products')
+    expect(back.textContent).toContain(t('products.detail.back'))
+  })
+})
+
 describe('product warranty row', () => {
   const rows = () => document.querySelector('.pd-specs').textContent
   it.each(['en', 'my'])('chairs show their own term, laptops the store term (%s)', (lang) => {

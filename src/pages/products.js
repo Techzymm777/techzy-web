@@ -19,6 +19,16 @@ const cardsHTML = (list, from) => list.slice(from, from + BATCH).map((p, i) => c
 
 let observer = null
 
+// Where the visitor was in the list when they opened a product, so coming
+// back keeps their filters, loaded cards and scroll position.
+let place = null
+let snapshot = null
+let y = 0
+export const startY = () => y
+export function forgetPlace() {
+  place = null
+}
+
 export function render() {
   const list = sortProducts(products, 'featured')
   return `
@@ -58,7 +68,7 @@ export function render() {
   </section>`
 }
 
-export function mount() {
+export function mount(_route, from) {
   const grid = document.getElementById('productGrid')
   const empty = document.getElementById('emptyState')
   const q = document.getElementById('q')
@@ -70,10 +80,11 @@ export function mount() {
 
   // Cards added after the entry reveals already ran are shown immediately
   // instead of being left in the hidden pre-reveal state.
-  const append = () => {
+  const append = (animate = false) => {
     const from = grid.children.length
     grid.insertAdjacentHTML('beforeend', cardsHTML(list, from))
     ;[...grid.children].slice(from).forEach((card) => {
+      if (animate) card.classList.add('card-in')
       const frame = card.querySelector('[data-clip]')
       frame.removeAttribute('data-clip')
       frame.style.clipPath = 'none'
@@ -97,21 +108,20 @@ export function mount() {
   }
 
   observer?.disconnect()
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return
-      append()
-      watch()
-    },
-    { rootMargin: '800px 0px' }, // start before the visitor reaches the end
-  )
+  observer = new IntersectionObserver((entries) => {
+    if (!entries.some((e) => e.isIntersecting)) return
+    append(true)
+    watch()
+  })
   watch()
 
+  const pick = (key) => {
+    category = key
+    tabs.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cat === key)))
+  }
   tabs.forEach((tab) =>
     tab.addEventListener('click', () => {
-      tabs.forEach((x) => x.setAttribute('aria-pressed', 'false'))
-      tab.setAttribute('aria-pressed', 'true')
-      category = tab.dataset.cat
+      pick(tab.dataset.cat)
       apply()
     }),
   )
@@ -120,13 +130,27 @@ export function mount() {
   document.getElementById('resetFilters').addEventListener('click', () => {
     q.value = ''
     sortSel.value = 'featured'
-    category = 'all'
-    tabs.forEach((x, i) => x.setAttribute('aria-pressed', String(i === 0)))
+    pick('all')
     apply()
   })
+
+  snapshot = () => ({ category, term: q.value, sort: sortSel.value, count: grid.children.length, y: window.scrollY })
+  y = 0
+  if (place && from?.name === 'product') {
+    pick(place.category)
+    q.value = place.term
+    sortSel.value = place.sort
+    apply()
+    while (grid.children.length < Math.min(place.count, list.length)) append()
+    watch()
+    y = place.y
+  }
+  place = null
 }
 
-export function unmount() {
+export function unmount(next) {
+  place = next?.name === 'product' ? snapshot?.() : null
+  snapshot = null
   observer?.disconnect()
   observer = null
 }

@@ -151,6 +151,12 @@ describe('route changes', () => {
     done()
   })
 
+  it('the app, not the browser, controls scroll on back/forward', async () => {
+    window.history.scrollRestoration = 'auto'
+    await boot('/')
+    expect(window.history.scrollRestoration).toBe('manual')
+  })
+
   it('a second navigation mid-transition swaps instantly instead of stacking veils', async () => {
     await boot('/')
     clickLink('/about')

@@ -81,6 +81,7 @@
   "products.empty.title": "မကိုက်ညီတဲ့ ရလဒ်",
   "products.empty.body": "အခြား စကားလုံးနဲ့ စမ်းပါ၊ သို့မဟုတ် filter များကို ပြန်လည်သတ်မှတ်ပါ။",
   "products.empty.reset": "Filter ပြန်စတင်ရန်",
+  "products.detail.back": "ထုတ်ကုန်များသို့ ပြန်သွားရန်",
   "products.gallery.aria": "{name} ဓာတ်ပုံများ",
   "products.gallery.photo": "ဓာတ်ပုံ {n} / {total}",
   "products.card.ask": "မေးမြန်းရန်",

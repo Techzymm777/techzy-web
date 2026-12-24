@@ -70,6 +70,61 @@ describe('products page', () => {
     expect(ids()).toHaveLength(16)
   })
 
+  it('cards added on scroll fade in; the first ones and filter results do not', () => {
+    const faded = () => document.querySelectorAll('#productGrid .card-in').length
+    expect(faded()).toBe(0)
+    scrollToEnd()
+    expect(faded()).toBe(16)
+    tab('chair').click()
+    expect(faded()).toBe(0)
+  })
+
+  describe('coming back from a product', () => {
+    const leaveAndReturn = (next, from) => {
+      page.unmount(next)
+      document.body.innerHTML = `<main id="app">${page.render()}</main>`
+      page.mount({ name: 'products' }, from)
+    }
+    const product = { name: 'product', id: 'x' }
+
+    it('restores filter, search, sort, loaded cards and scroll position', () => {
+      tab('chair').click()
+      type('ttracing')
+      sort('nameAsc')
+      loadAll()
+      const before = ids()
+      vi.stubGlobal('scrollY', 2400)
+      leaveAndReturn(product, product)
+      expect(ids()).toEqual(before)
+      expect(tab('chair').getAttribute('aria-pressed')).toBe('true')
+      expect($('#q').value).toBe('ttracing')
+      expect($('#sortSel').value).toBe('nameAsc')
+      expect(page.startY()).toBe(2400)
+    })
+
+    it('still loads the rest on scroll afterwards', () => {
+      scrollToEnd()
+      leaveAndReturn(product, product)
+      expect(ids()).toHaveLength(32)
+      loadAll()
+      expect(ids()).toHaveLength(products.length)
+    })
+
+    it('starts fresh from any other page, or once the place is forgotten', () => {
+      tab('chair').click()
+      leaveAndReturn({ name: 'about' }, { name: 'about' })
+      expect(tab('all').getAttribute('aria-pressed')).toBe('true')
+      expect(page.startY()).toBe(0)
+
+      tab('chair').click()
+      page.unmount(product)
+      page.forgetPlace()
+      document.body.innerHTML = `<main id="app">${page.render()}</main>`
+      page.mount({ name: 'products' }, product)
+      expect(tab('all').getAttribute('aria-pressed')).toBe('true')
+    })
+  })
+
   it('stops watching when the page is left', () => {
     page.unmount()
     expect(io.disconnect).toHaveBeenCalled()
