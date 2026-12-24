@@ -1,12 +1,14 @@
 // Ambient sound behind the sound toggles (EQ bars only, no text label) — one
 // in the nav (mobile/small tablet), one in the floating dock (desktop). ON by
 // default: autoplay is attempted at boot, and when the browser blocks it
-// (no user gesture yet) playback starts at the first interaction instead.
+// (no user gesture yet) playback starts at the first interaction instead,
+// with the toggles showing off until it does.
 // Plays the owner-supplied ambient loop from /public/audio/ (see DEPLOY.md
 // for provenance) with a 2s fade in / 0.8s fade out and suspend on tab blur.
 
 const TRACK = '/audio/ambient-loop.m4a'
 const TARGET_VOLUME = 0.35
+const GESTURES = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']
 
 let el = null
 let fadeRaf = 0
@@ -17,7 +19,9 @@ function fadeTo(target, ms, done) {
   const from = el.volume
   const t0 = performance.now()
   const step = (t) => {
-    const k = Math.min(1, (t - t0) / ms)
+    // A frame can be stamped slightly before t0; a negative volume throws and
+    // would end the fade at silence.
+    const k = Math.min(1, Math.max(0, (t - t0) / ms))
     el.volume = from + (target - from) * k
     if (k < 1) fadeRaf = requestAnimationFrame(step)
     else done?.()
@@ -56,31 +60,34 @@ export function initSound() {
     }
   }
 
+  const disarm = () => GESTURES.forEach((type) => window.removeEventListener(type, tryStart, true))
+  const tryStart = (e) => {
+    if (btns.some((b) => b.contains(e.target))) return
+    const playing = startAudio()
+    if (!el.paused) {
+      disarm()
+      setState(true)
+    }
+    playing.catch(() => {})
+  }
+
   for (const btn of btns) {
     btn.addEventListener('click', () => {
+      disarm()
       setState(!on)
       if (on) startAudio().catch(() => {})
       else stopAudio()
     })
   }
 
-  // Default ON. Browsers reject play() before any user gesture — in that
-  // case arm one-shot listeners and start at the first interaction, unless
-  // the user has toggled sound off (or the toggle itself is the gesture:
-  // its own click handler owns the state then).
+  // Default ON. Browsers reject play() before any user gesture, and which
+  // event counts as one varies (on touch it is the finger lifting, not
+  // landing), so keep trying on each until playback starts. The toggles own
+  // their own clicks.
   setState(true)
   startAudio().catch(() => {
-    const cleanup = () => {
-      window.removeEventListener('pointerdown', arm, true)
-      window.removeEventListener('keydown', arm, true)
-    }
-    const arm = (e) => {
-      cleanup()
-      if (!on || btns.some((b) => b.contains(e.target))) return
-      startAudio().catch(() => {})
-    }
-    window.addEventListener('pointerdown', arm, true)
-    window.addEventListener('keydown', arm, true)
+    setState(false)
+    GESTURES.forEach((type) => window.addEventListener(type, tryStart, true))
   })
 
   // Suspend on tab blur, resume on focus.

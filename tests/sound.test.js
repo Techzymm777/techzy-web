@@ -101,15 +101,67 @@ describe('sound', () => {
     expect(audios[0].play).toHaveBeenCalledTimes(1)
   })
 
-  it('a first interaction does not start sound if the user turned it off', async () => {
+  it('keeps trying until the browser allows it (on touch, the finger must lift first)', async () => {
     autoplayAllowed = false
     initSound()
     await flush()
-    btns()[0].click() // off — this click is itself the gesture
+    window.dispatchEvent(new Event('pointerdown')) // touch down: not yet a gesture that unlocks sound
+    await flush()
+    expect(audios[0].paused).toBe(true)
     autoplayAllowed = true
+    window.dispatchEvent(new Event('pointerup'))
+    expect(audios[0].paused).toBe(false)
+    // The click that follows the same tap must not restart it.
+    audios[0].play.mockClear()
+    window.dispatchEvent(new Event('click'))
+    expect(audios[0].play).not.toHaveBeenCalled()
+  })
+
+  it('shows the toggle as off while blocked, and on once sound starts', async () => {
+    autoplayAllowed = false
+    initSound()
+    await flush()
+    btns().forEach((b) => expect(b.getAttribute('aria-pressed')).toBe('false'))
+    autoplayAllowed = true
+    window.dispatchEvent(new Event('pointerdown'))
+    await flush()
+    btns().forEach((b) => expect(b.getAttribute('aria-pressed')).toBe('true'))
+  })
+
+  it('pressing the toggle while blocked turns sound on; pressing it again keeps it off', async () => {
+    autoplayAllowed = false
+    initSound()
+    await flush()
+    autoplayAllowed = true
+    btns()[0].click()
+    expect(audios[0].paused).toBe(false)
+    expect(btns()[0].getAttribute('aria-pressed')).toBe('true')
+    btns()[0].click()
     audios[0].play.mockClear()
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'a' }))
     expect(audios[0].play).not.toHaveBeenCalled()
+  })
+
+  it('fades in even when the first frame is stamped before the fade began', () => {
+    // Browsers stamp a frame with its start time, which can precede the call.
+    let first = true
+    vi.stubGlobal('requestAnimationFrame', (cb) => {
+      const t = first ? performance.now() - 50 : performance.now() + 10_000
+      first = false
+      cb(t)
+      return 1
+    })
+    const RealAudio = FakeAudio
+    vi.stubGlobal('Audio', class extends RealAudio {
+      get volume() { return this._v }
+      set volume(v) {
+        if (v < 0 || v > 1) throw new DOMException('out of range', 'IndexSizeError')
+        this._v = v
+      }
+      constructor(src) { super(src); delete this.volume; this._v = 1 }
+    })
+    expect(() => initSound()).not.toThrow()
+    expect(audios[0].volume).toBeCloseTo(0.35)
   })
 
   it('pauses when the tab is hidden and resumes when visible', () => {
