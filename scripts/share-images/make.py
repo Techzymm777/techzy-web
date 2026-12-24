@@ -9,11 +9,13 @@
 Re-run after adding or changing a product (tests fail if one is missing):
 
     python3 -m venv .venv && .venv/bin/pip install pillow fonttools brotli
-    .venv/bin/python scripts/share-images/make.py
+    .venv/bin/python scripts/share-images/make.py              # everything
+    .venv/bin/python scripts/share-images/make.py <id> [<id>]  # only these products
 
 Binary palette like the site: black, white, and white at opacity.
 """
 import json
+import sys
 from io import BytesIO
 from pathlib import Path
 
@@ -108,14 +110,17 @@ def product_image(p):
     im.paste(mark, (690, 64), mark)
     label = inter(22, 500)
     tracked(d, (692, 214), p['badge'].upper(), label, MUTED, 0.14)
-    name = inter(58, 700)
-    lines = wrap(d, p['name'], name, 450, -0.03)
+    for size in (58, 50, 44):  # step down until a long name fits three lines
+        name = inter(size, 700)
+        lines = wrap(d, p['name'], name, 450, -0.03)
+        if len(lines) <= 3:
+            break
     for i, line in enumerate(lines[:3]):
-        tracked(d, (688, 256 + i * 66), line, name, WHITE, -0.03)
+        tracked(d, (688, 256 + i * (size + 8)), line, name, WHITE, -0.03)
     d.line([(690, 498), (W - 60, 498)], fill=WHITE, width=1)
     foot = inter(24, 500)
     tracked(d, (692, 530), 'Brand new. Factory sealed.', foot, WHITE, -0.01)
-    tracked(d, (692, 566), '2-year warranty', foot, MUTED, -0.01)
+    tracked(d, (692, 566), '1-year warranty' if p.get('warranty', '').startswith('1 year') else '2-year warranty', foot, MUTED, -0.01)
     save_jpg(im, PUBLIC / 'og' / 'products' / f"{p['id']}.jpg")
 
 
@@ -138,6 +143,11 @@ def icons():
 if __name__ == '__main__':
     seo = json.loads((ROOT / 'content' / 'seo.json').read_text())
     products = json.loads((ROOT / 'content' / 'products.json').read_text())
+    if len(sys.argv) > 1:
+        chosen = [p for p in products if p['id'] in sys.argv[1:]]
+        for p in chosen:
+            product_image(p)
+        sys.exit(f'wrote {len(chosen)} product images' if len(chosen) != len(sys.argv) - 1 else 0)
     default_image(seo)
     for p in products:
         product_image(p)

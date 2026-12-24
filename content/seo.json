@@ -67,6 +67,14 @@
       "title": "{name}: Brand New, Factory Sealed | Techzy",
       "suffix": "Brand new, factory sealed, 2-year warranty."
     },
+    "chair": {
+      "title": "{name} Chair | Techzy",
+      "suffix": "Brand new, factory sealed, 1-year warranty."
+    },
+    "accessory": {
+      "title": "{name} | Techzy",
+      "suffix": "Brand new, factory sealed, 1-year warranty."
+    },
     "careerDetail": {
       "title": "{title} Job in {location} | Techzy Careers"
     }

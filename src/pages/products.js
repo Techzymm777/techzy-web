@@ -4,12 +4,28 @@ import { esc } from '../escape.js'
 import { cardHTML } from './card.js'
 import { filterProducts, sortProducts } from '../catalog.js'
 
+// Cards rendered up front, and added by each press of "See more".
+export const BATCH = 12
+
 const TABS = [
   ['all', 'products.filters.all'],
   ['laptop', 'products.filters.laptops'],
   ['desktop', 'products.filters.desktops'],
+  ['chair', 'products.filters.chairs'],
   ['accessory', 'products.filters.accessories'],
 ]
+
+const cardsHTML = (list, from) => list.slice(from, from + BATCH).map((p, i) => cardHTML(p, from + i, 'h2')).join('')
+
+// Where the visitor was in the list when they opened a product, so coming
+// back keeps their filters, loaded cards and scroll position.
+let place = null
+let snapshot = null
+let y = 0
+export const startY = () => y
+export function forgetPlace() {
+  place = null
+}
 
 export function render() {
   const list = sortProducts(products, 'featured')
@@ -23,7 +39,7 @@ export function render() {
   </section>
   <section class="wrap" style="padding-bottom:var(--s16)">
     <div class="toolbar" data-reveal>
-      <div class="tabs" role="group" aria-label="${t('products.filters.all')} / ${t('products.filters.laptops')} / ${t('products.filters.desktops')} / ${t('products.filters.accessories')}">
+      <div class="tabs" role="group" aria-label="${TABS.map(([, label]) => t(label)).join(' / ')}">
         ${TABS.map(([key, label], i) => `<button class="tab" type="button" data-cat="${key}" aria-pressed="${i === 0}">${t(label)}</button>`).join('')}
       </div>
       <div class="toolbar-controls">
@@ -40,7 +56,8 @@ export function render() {
         </label>
       </div>
     </div>
-    <div class="grid-products" id="productGrid">${list.map((p, i) => cardHTML(p, i, 'h2')).join('')}</div>
+    <div class="grid-products" id="productGrid">${cardsHTML(list, 0)}</div>
+    <div class="grid-more" id="gridMore"${list.length > BATCH ? '' : ' hidden'}><button class="btn" type="button" id="seeMore"><span>${t('products.list.more')}</span></button></div>
     <div class="empty" id="emptyState" hidden>
       <h2 class="title">${t('products.empty.title')}</h2>
       <p class="muted">${t('products.empty.body')}</p>
@@ -49,33 +66,57 @@ export function render() {
   </section>`
 }
 
-export function mount() {
+export function mount(_route, from) {
   const grid = document.getElementById('productGrid')
   const empty = document.getElementById('emptyState')
   const q = document.getElementById('q')
   const sortSel = document.getElementById('sortSel')
   const tabs = [...document.querySelectorAll('.tab')]
+  const more = document.getElementById('gridMore')
   let category = 'all'
+  let list = sortProducts(products, 'featured')
+
+  // Cards added after the entry reveals already ran are shown immediately
+  // instead of being left in the hidden pre-reveal state.
+  const append = (animate = false) => {
+    const from = grid.children.length
+    grid.insertAdjacentHTML('beforeend', cardsHTML(list, from))
+    ;[...grid.children].slice(from).forEach((card) => {
+      if (animate) card.classList.add('card-in')
+      const frame = card.querySelector('[data-clip]')
+      frame.removeAttribute('data-clip')
+      frame.style.clipPath = 'none'
+    })
+  }
+  const updateMore = () => {
+    more.hidden = grid.children.length >= list.length
+  }
 
   const apply = () => {
-    const list = sortProducts(filterProducts(products, { category, term: q.value }), sortSel.value)
-    grid.innerHTML = list.map((p, i) => cardHTML(p, i, 'h2')).join('')
-    // Filtered results appear mid-page after the entry reveals already ran —
-    // show them immediately instead of leaving them in the hidden pre-reveal state.
-    grid.querySelectorAll('[data-clip]').forEach((el) => {
-      el.removeAttribute('data-clip')
-      el.style.clipPath = 'none'
-    })
+    list = sortProducts(filterProducts(products, { category, term: q.value }), sortSel.value)
+    grid.innerHTML = ''
+    append()
     const none = list.length === 0
     grid.hidden = none
     empty.hidden = !none
+    updateMore()
   }
 
+  document.getElementById('seeMore').addEventListener('click', () => {
+    const from = grid.children.length
+    append(true)
+    updateMore()
+    // The button moves down or disappears: carry keyboard focus to the first new card.
+    grid.children[from]?.querySelector('a').focus({ preventScroll: true })
+  })
+
+  const pick = (key) => {
+    category = key
+    tabs.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cat === key)))
+  }
   tabs.forEach((tab) =>
     tab.addEventListener('click', () => {
-      tabs.forEach((x) => x.setAttribute('aria-pressed', 'false'))
-      tab.setAttribute('aria-pressed', 'true')
-      category = tab.dataset.cat
+      pick(tab.dataset.cat)
       apply()
     }),
   )
@@ -84,8 +125,25 @@ export function mount() {
   document.getElementById('resetFilters').addEventListener('click', () => {
     q.value = ''
     sortSel.value = 'featured'
-    category = 'all'
-    tabs.forEach((x, i) => x.setAttribute('aria-pressed', String(i === 0)))
+    pick('all')
     apply()
   })
+
+  snapshot = () => ({ category, term: q.value, sort: sortSel.value, count: grid.children.length, y: window.scrollY })
+  y = 0
+  if (place && from?.name === 'product') {
+    pick(place.category)
+    q.value = place.term
+    sortSel.value = place.sort
+    apply()
+    while (grid.children.length < Math.min(place.count, list.length)) append()
+    updateMore()
+    y = place.y
+  }
+  place = null
+}
+
+export function unmount(next) {
+  place = next?.name === 'product' ? snapshot?.() : null
+  snapshot = null
 }
