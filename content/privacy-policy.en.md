@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** 10 September 2026
+**Last updated:** 27 December 2026
 
 Techzy Tech Store ("we", "us", "our") sells brand new laptops, mobile phones, and computer accessories through our online store at techzymm.com and our shop at No. 85/1A, Old Yay Tar Shay Street, Yay Tar Shay Ward, Bahan Township, Yangon. This policy covers both channels, including in-store purchases, walk-in repairs, and warranty service.
 
@@ -113,6 +113,8 @@ We share only what is needed, and only with:
 - **Delivery partners:** our own delivery staff and third party couriers, including Royal Express, Ninja Van, and Gojo Express, who receive your name, address, and phone number
 - **Manufacturers, distributors, and authorised service centres:** for product registration and warranty claims
 - **IT and hosting providers:** website hosting, email, backup, point of sale, and helpdesk services
+- **Anthropic:** AI provider that writes automated Messenger replies
+- **Amazon Web Services (Singapore):** stores the assistant's copy of Messenger chats for 30 days
 - **Analytics and advertising platforms:** Google, Meta (Facebook and Instagram), and TikTok
 - **Professional advisers:** accountants, auditors, and lawyers, where necessary
 - **Authorities:** where required by Myanmar law, a court order, or a valid regulatory request
@@ -205,9 +207,21 @@ We may update this policy as our services or the law change. The date at the top
 
 ---
 
-## 14. Contact us
+## 14. Automated replies in Messenger
+
+Our Facebook Page uses an AI assistant called Techzy Assistant to answer questions about products, stock and our shops. When you message us, your message and recent messages in the same chat are processed by our AI provider, Anthropic, to write a reply. The assistant's own copy of the chat is stored on Amazon Web Services in Singapore and set to expire after 30 days. Please do not send passwords, card numbers or ID numbers in chat. You can ask for a staff member at any time, and you can ask us to delete your messages using the contact details in this policy.
+
+---
+
+## 15. Messenger တွင် အလိုအလျောက် ပြန်ကြားခြင်း
+
+ကျွန်ုပ်တို့၏ Facebook Page တွင် ပစ္စည်းများ၊ လက်ကျန်ရှိမှုနှင့် ဆိုင်ခွဲများအကြောင်း မေးခွန်းများကို ဖြေကြားရန် Techzy Assistant အမည်ရှိ AI Assistant ကို အသုံးပြုပါသည်။ လူကြီးမင်း မက်ဆေ့ချ်ပို့သည့်အခါ ပြန်စာရေးသားနိုင်ရန် ထိုမက်ဆေ့ချ်နှင့် တူညီသော chat အတွင်းရှိ မကြာသေးမီက မက်ဆေ့ချ်များကို ကျွန်ုပ်တို့၏ AI ဝန်ဆောင်မှုပေးသူ Anthropic က စနစ်ဖြင့် ဆောင်ရွက်ပါသည်။ Techzy Assistant ၏ chat မိတ္တူကို စင်ကာပူနိုင်ငံရှိ Amazon Web Services တွင် သိမ်းဆည်းပြီး ၃၀ ရက်အကြာတွင် သက်တမ်းကုန်ဆုံးရန် သတ်မှတ်ထားပါသည်။ စကားဝှက် (Password)၊ ဘဏ်ကတ်နံပါတ် သို့မဟုတ် မှတ်ပုံတင်နံပါတ်များကို chat တွင် မပို့ပါနှင့်။ ဝန်ထမ်းနှင့် တိုက်ရိုက်ပြောဆိုလိုကြောင်း အချိန်မရွေး တောင်းဆိုနိုင်ပါသည်။ လူကြီးမင်း၏ မက်ဆေ့ချ်များကို ဖျက်ပေးရန်လည်း ဤမူဝါဒတွင် ဖော်ပြထားသော ဆက်သွယ်ရန် အချက်အလက်များမှတစ်ဆင့် တောင်းဆိုနိုင်ပါသည်။
+
+---
+
+## 16. Contact us
 
 - **Email:** ayezaw@techzymm.com
 - **Phone:** +95 9 783 388913
 - **Address:** No. 85/1A, Old Yay Tar Shay Street, Yay Tar Shay Ward, Bahan Township, Yangon, Myanmar
-- **Business hours:** Monday to Friday, 9:00 to 17:30
+- **Business hours:** Monday to Sunday, 9:00 to 17:30
