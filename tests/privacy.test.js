@@ -44,16 +44,29 @@ describe('privacy policy content', () => {
 
   it('takes title and last-updated date from the source file', () => {
     expect(policy.title).toBe('Privacy Policy')
-    expect(policy.updated).toBe('Last updated: 10 September 2026')
+    expect(policy.updated).toBe('Last updated: 27 December 2026')
   })
 
-  it('has the intro and all 14 numbered sections in order', () => {
+  it('has the intro and all 16 numbered sections in order', () => {
     expect(policy.intro.filter((b) => b.type === 'p')).toHaveLength(3)
     expect(policy.sections.map((s) => s.title)).toEqual(
       [...SOURCE.matchAll(/^## (.+)$/gm)].map((m) => m[1].trim()),
     )
-    expect(policy.sections).toHaveLength(14)
+    expect(policy.sections).toHaveLength(16)
     policy.sections.forEach((s, i) => expect(s.title.startsWith(`${i + 1}. `)).toBe(true))
+  })
+
+  it('explains automated Messenger replies in English, then Burmese, just before Contact us', () => {
+    expect(policy.sections.slice(-3).map((s) => s.title)).toEqual([
+      '14. Automated replies in Messenger',
+      '15. Messenger တွင် အလိုအလျောက် ပြန်ကြားခြင်း',
+      '16. Contact us',
+    ])
+  })
+
+  it('gives the same business hours in every place', () => {
+    const hours = [...SOURCE.matchAll(/\*\*Business hours:\*\* (.+)/g)].map((m) => m[1])
+    expect(hours).toEqual(['Monday to Sunday, 9:00 to 17:30', 'Monday to Sunday, 9:00 to 17:30'])
   })
 
   it('section anchors are unique', () => {
@@ -80,8 +93,8 @@ describe('privacy page', () => {
 
   it('lays out the head, contents rail and sections', () => {
     expect(document.querySelector('h1').textContent).toBe('Privacy Policy')
-    expect(document.querySelectorAll('.policy-toc a')).toHaveLength(14)
-    expect(document.querySelectorAll('.policy-section')).toHaveLength(14)
+    expect(document.querySelectorAll('.policy-toc a')).toHaveLength(16)
+    expect(document.querySelectorAll('.policy-section')).toHaveLength(16)
     expect(document.querySelectorAll('.policy-section h3')).toHaveLength(6)
     expect([...document.querySelectorAll('.policy-table')].map((t) => t.querySelectorAll('tbody tr').length)).toEqual([7, 9, 9])
   })
@@ -111,6 +124,12 @@ describe('privacy page', () => {
     document.body.innerHTML = `<main id="app">${page.render()}</main>`
     expect(document.querySelector('h1').textContent).toBe('Privacy Policy')
     document.querySelectorAll('#app > section').forEach((s) => expect(s.getAttribute('lang')).toBe('en'))
+  })
+
+  it('marks only the Burmese section and its contents link as Burmese', () => {
+    const marked = [...document.querySelectorAll('#app [lang="my"]')]
+    expect(marked.map((el) => el.tagName)).toEqual(['LI', 'SECTION'])
+    marked.forEach((el) => expect(el.textContent).toContain('အလိုအလျောက်'))
   })
 
   it('is linked from the footer', () => {

@@ -6,8 +6,11 @@ import { reducedMotion } from '../motion/reduced.js'
 // The policy is authored in Markdown (content/privacy-policy.en.md) and kept
 // verbatim; this page only lays it out. It exists in English only, so the
 // copy is marked lang="en" even when the site language is Myanmar (SC 3.1.2).
+// A section whose heading is in Burmese is marked lang="my" instead.
 
 const slug = (s) => 'policy-' + plain(s).toLowerCase().replace(/^\d+\.\s*/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+const langAttr = (s) => (/[\u1000-\u109f]/.test(s.title) ? ' lang="my"' : '')
 
 export function parsePolicy(md = policy) {
   const blocks = parseMarkdown(md).filter((b) => b.type !== 'hr')
@@ -41,14 +44,14 @@ export function render() {
   <section class="wrap section policy-grid" style="padding-top:0" lang="en">
     <nav class="policy-toc" aria-label="${esc(plain(heading))}" data-reveal>
       <ol>
-        ${sections.map((s) => `<li><a href="#${s.id}">${inline(s.title)}</a></li>`).join('')}
+        ${sections.map((s) => `<li${langAttr(s)}><a href="#${s.id}">${inline(s.title)}</a></li>`).join('')}
       </ol>
     </nav>
     <div class="policy-body">
       ${sections
         .map(
           (s) => `
-      <section class="policy-section" aria-labelledby="${s.id}" data-reveal>
+      <section class="policy-section" aria-labelledby="${s.id}"${langAttr(s)} data-reveal>
         <h2 class="jd-heading" id="${s.id}" tabindex="-1">${inline(s.title)}</h2>
         ${renderBlocks(s.blocks)}
       </section>`,
